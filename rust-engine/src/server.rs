@@ -93,16 +93,22 @@ async fn health(State(state): State<AppState>) -> Json<HealthResponse> {
     })
 }
 
-async fn simulate_ode(Json(request): Json<SimulationRequest>) -> Result<Json<SimulationResponse>, ApiError> {
+async fn simulate_ode(
+    Json(request): Json<SimulationRequest>,
+) -> Result<Json<SimulationResponse>, ApiError> {
     let parameters = OdeParameters::from(request);
     let result = simulate(&parameters).map_err(ApiError::from)?;
-    let points = result.points.into_iter().map(|point| SimulationPoint {
-        time_seconds: point.time_seconds,
-        flow_l_min: point.flow_l_min,
-        pressure_mm_hg: point.pressure_mmhg,
-        oxygen_delivery_ml_min: point.oxygen_delivery_ml_min,
-        oxygen_delivery_index_ml_min_m2: point.oxygen_delivery_index_ml_min_m2,
-    }).collect();
+    let points = result
+        .points
+        .into_iter()
+        .map(|point| SimulationPoint {
+            time_seconds: point.time_seconds,
+            flow_l_min: point.flow_l_min,
+            pressure_mm_hg: point.pressure_mmhg,
+            oxygen_delivery_ml_min: point.oxygen_delivery_ml_min,
+            oxygen_delivery_index_ml_min_m2: point.oxygen_delivery_index_ml_min_m2,
+        })
+        .collect();
 
     Ok(Json(SimulationResponse {
         model_version: "0.4.0-rust-http",
@@ -122,27 +128,43 @@ struct ApiError {
 
 impl From<SimulationError> for ApiError {
     fn from(error: SimulationError) -> Self {
-        Self { status: StatusCode::BAD_REQUEST, message: error.to_string() }
+        Self {
+            status: StatusCode::BAD_REQUEST,
+            message: error.to_string(),
+        }
     }
 }
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        (self.status, Json(ErrorResponse { error: self.message })).into_response()
+        (
+            self.status,
+            Json(ErrorResponse {
+                error: self.message,
+            }),
+        )
+            .into_response()
     }
 }
 
 #[tokio::main]
 async fn main() {
-    let port = env::var("PORT").ok().and_then(|value| value.parse::<u16>().ok()).unwrap_or(8081);
+    let port = env::var("PORT")
+        .ok()
+        .and_then(|value| value.parse::<u16>().ok())
+        .unwrap_or(8081);
     let address = SocketAddr::from(([0, 0, 0, 0], port));
-    let state = AppState { model_name: "two-state-rk4-ode" };
+    let state = AppState {
+        model_name: "two-state-rk4-ode",
+    };
     let app = Router::new()
         .route("/health", get(health))
         .route("/api/v1/simulations/ode", post(simulate_ode))
         .with_state(state);
 
-    let listener = tokio::net::TcpListener::bind(address).await.expect("bind Rust engine listener");
+    let listener = tokio::net::TcpListener::bind(address)
+        .await
+        .expect("bind Rust engine listener");
     println!("PerfusionLab Rust engine listening on {address}");
     axum::serve(listener, app).await.expect("serve Rust engine");
 }
