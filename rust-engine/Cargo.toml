@@ -5,6 +5,12 @@ edition = "2021"
 description = "Rust numerical ODE engine for the PerfusionLab educational simulation platform"
 license = "Apache-2.0"
 
+[dependencies]
+axum = "0.8"
+chrono = { version = "0.4", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
+
 [lib]
 name = "perfusionlab_rust_engine"
 path = "src/lib.rs"
@@ -17,3 +23,7 @@ path = "src/main.rs"
 lto = true
 codegen-units = 1
 panic = "abort"
+
+[[bin]]
+name = "perfusionlab-rust-api"
+path = "src/server.rs"
