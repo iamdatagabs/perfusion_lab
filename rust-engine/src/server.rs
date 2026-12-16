@@ -171,3 +171,48 @@ async fn main() {
     println!("PerfusionLab Rust engine listening on {address}");
     axum::serve(listener, app).await.expect("serve Rust engine");
 }
+
+
+#[cfg(test)]
+mod contract_tests {
+    use super::*;
+
+    #[test]
+    fn accepts_spring_boot_request_field_names() {
+        let payload = r#"{
+            "initialFlowLMin": 2.5,
+            "targetFlowLMin": 4.8,
+            "hemoglobinGdL": 10.0,
+            "arterialSaturation": 0.98,
+            "systemicVascularResistance": 1200.0,
+            "bodySurfaceAreaM2": 1.9,
+            "arterialComplianceMlPerMmHg": 2.0,
+            "flowTimeConstantSeconds": 3.0,
+            "venousPressureMmHg": 5.0,
+            "durationSeconds": 30.0,
+            "stepSeconds": 0.5
+        }"#;
+
+        let request: SimulationRequest = serde_json::from_str(payload).unwrap();
+        let parameters = OdeParameters::from(request);
+
+        assert_eq!(parameters.hemoglobin_g_dl, 10.0);
+        assert_eq!(parameters.arterial_compliance_ml_per_mmhg, 2.0);
+        assert_eq!(parameters.venous_pressure_mmhg, 5.0);
+    }
+
+    #[test]
+    fn serializes_response_fields_for_spring_boot() {
+        let point = SimulationPoint {
+            time_seconds: 1.0,
+            flow_l_min: 4.0,
+            pressure_mm_hg: 75.0,
+            oxygen_delivery_ml_min: 500.0,
+            oxygen_delivery_index_ml_min_m2: 250.0,
+        };
+
+        let json = serde_json::to_value(point).unwrap();
+        assert_eq!(json["pressureMmHg"], 75.0);
+        assert_eq!(json["oxygenDeliveryIndexMlMinM2"], 250.0);
+    }
+}
