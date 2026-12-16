@@ -172,7 +172,6 @@ async fn main() {
     axum::serve(listener, app).await.expect("serve Rust engine");
 }
 
-
 #[cfg(test)]
 mod contract_tests {
     use super::*;
