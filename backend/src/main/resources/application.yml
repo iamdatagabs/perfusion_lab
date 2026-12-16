@@ -27,6 +27,7 @@ spring:
 perfusion:
   ode:
     engine: ${PERFUSION_ODE_ENGINE:java}
+    fallback-to-java: ${PERFUSION_ODE_FALLBACK_TO_JAVA:true}
     rust:
       base-url: ${RUST_ODE_BASE_URL:http://localhost:8081}
   admin:
