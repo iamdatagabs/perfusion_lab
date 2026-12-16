@@ -66,7 +66,11 @@ docker compose -f infra/docker-compose.yml up --build -d
 The Rust numerical HTTP service can be started independently with the optional Compose profile:
 
 ~~~bash
-# Start the complete platform plus the Rust engine
+# Start the complete platform and route ODE preview requests to Rust (Bash)
+PERFUSION_ODE_ENGINE=rust docker compose -f infra/docker-compose.yml --profile rust-engine up --build -d
+
+# PowerShell equivalent:
+$env:PERFUSION_ODE_ENGINE="rust"
 docker compose -f infra/docker-compose.yml --profile rust-engine up --build -d
 
 # Rust engine health check
