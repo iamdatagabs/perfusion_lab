@@ -11,7 +11,7 @@ PerfusionLab is an academic software engineering project exploring computational
 ## Technology stack
 
 - **Java 21 / Spring Boot** — REST API, orchestration, asynchronous jobs and worker runtime.
-- **Rust** — standalone high-performance numerical ODE engine (RK4), with parameter validation and automated tests in `rust-engine/`.
+- **Rust** — independently deployable Axum/Tokio HTTP service for the RK4 ODE engine, with parameter validation and automated tests in `rust-engine/`.
 - **Python** — scientific computing, analysis and benchmark tooling.
 - **TypeScript / JavaScript** — web workbench and interactive clients.
 - **PostgreSQL / RabbitMQ / Docker** — persistence, event-driven execution and reproducible local infrastructure.
@@ -51,7 +51,7 @@ GitHub's language breakdown is generated from the source files; the Rust impleme
 - **Horizontal workers:** replicas compete on profile queues for untargeted messages. A targeted message is routed to the durable queue owned by one logical node.
 - **Node identity:** a stable configured `WORKER_NODE_ID` identifies the logical node; a fresh `incarnationId` fences messages addressed to a prior process instance.
 - **Grid orchestration:** AUTO selects an execution profile; the placement layer then locks an eligible node row and reserves a slot through the job's persisted target assignment.
-- **Polyglot numerical engine:** `rust-engine/` contains a standalone Rust implementation of the two-state RK4 ODE model, preserving the Java model's equations, unit conversions, internal substeps and output rounding. It is the first step toward delegating compute-intensive numerical workloads to Rust; it is not yet connected to the Spring Boot API or RabbitMQ workers.
+- **Polyglot numerical engine:** `rust-engine/` exposes the two-state RK4 ODE model through HTTP. Spring Boot can route ODE preview requests to Rust using `PERFUSION_ODE_ENGINE=rust`; Java remains the default and can be used as a fallback when the Rust service is unreachable. The Rust engine is not yet used by RabbitMQ workers.
 
 ### Job lifecycle
 
@@ -73,7 +73,7 @@ docker compose -f infra/docker-compose.yml --profile rust-engine up --build -d
 curl http://localhost:8081/health
 ~~~
 
-The Rust service exposes `POST /api/v1/simulations/ode` and `GET /health`. It is an independently deployable compute service; the Spring Boot ODE preview still uses Java until a subsequent adapter and cross-language parity test are completed.
+The Rust service exposes `POST /api/v1/simulations/ode` and `GET /health`. Spring Boot can call it for `POST /api/v2/simulations/ode-preview` by setting `PERFUSION_ODE_ENGINE=rust`. The default remains Java. If Rust is unreachable, the API falls back to Java by default; set `PERFUSION_ODE_FALLBACK_TO_JAVA=false` to return HTTP 503 instead. Rust validation errors are passed through and do not trigger fallback. The API and Rust service communicate over the Compose network using `http://rust-engine:8081`.
 
 ~~~
 
@@ -276,7 +276,7 @@ cargo test
 cargo run --release
 ~~~
 
-It emits a sample trajectory as CSV. Java remains the API implementation while numerical parity and repeatable Java/Rust benchmarks are established. See [the Rust engine notes](rust-engine/README.md).
+It emits a sample trajectory as CSV. The Spring Boot API supports Java/Rust engine selection; numerical parity testing and repeatable Java/Rust benchmarks remain follow-up validation work. See [the Rust engine notes](rust-engine/README.md).
 
 The stateless preview API is isolated from PostgreSQL and RabbitMQ and can be built with:
 
