@@ -54,6 +54,9 @@ services:
       JAVA_TOOL_OPTIONS: -Xms128m -Xmx384m
       OTEL_SERVICE_NAME: perfusionlab-api
       PORT: 8080
+      PERFUSION_ODE_ENGINE: ${PERFUSION_ODE_ENGINE:-java}
+      PERFUSION_ODE_FALLBACK_TO_JAVA: ${PERFUSION_ODE_FALLBACK_TO_JAVA:-true}
+      RUST_ODE_BASE_URL: http://rust-engine:8081
       DATABASE_URL: jdbc:postgresql://postgres:5432/perfusionlab
       DB_USER: perfusionlab
       DB_PASSWORD: perfusionlab_dev
