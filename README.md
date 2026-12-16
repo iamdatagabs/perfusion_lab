@@ -8,6 +8,17 @@ PerfusionLab is an academic software engineering project exploring computational
 
 **Live workbench:** [Open PerfusionLab](https://iamdatagabs.github.io/perfusion_lab/frontend/workbench.html) · **MVP:** [Open research MVP](https://iamdatagabs.github.io/perfusion_lab/mvp.html) · **Portfolio:** [Gabriel Passos](https://iamdatagabs.github.io/iamdatagabs/portfolio/)\n\n## Current capabilities
 
+## Technology stack
+
+- **Java 21 / Spring Boot** — REST API, orchestration, asynchronous jobs and worker runtime.
+- **Rust** — standalone high-performance numerical ODE engine (RK4), with parameter validation and automated tests in `rust-engine/`.
+- **Python** — scientific computing, analysis and benchmark tooling.
+- **TypeScript / JavaScript** — web workbench and interactive clients.
+- **PostgreSQL / RabbitMQ / Docker** — persistence, event-driven execution and reproducible local infrastructure.
+
+GitHub's language breakdown is generated from the source files; the Rust implementation is maintained under `rust-engine/`.
+
+
 - Responsive Portuguese MVP web console with dashboard, simulation form, recent job history and worker-cluster inventory.
 - Standalone GitHub Pages frontend and same-origin frontend bundled into the Spring Boot Docker image.
 - Java 21 + Spring Boot API and separately runnable worker role from the same artifact.
@@ -40,6 +51,7 @@ PerfusionLab is an academic software engineering project exploring computational
 - **Horizontal workers:** replicas compete on profile queues for untargeted messages. A targeted message is routed to the durable queue owned by one logical node.
 - **Node identity:** a stable configured `WORKER_NODE_ID` identifies the logical node; a fresh `incarnationId` fences messages addressed to a prior process instance.
 - **Grid orchestration:** AUTO selects an execution profile; the placement layer then locks an eligible node row and reserves a slot through the job's persisted target assignment.
+- **Polyglot numerical engine:** `rust-engine/` contains a standalone Rust implementation of the two-state RK4 ODE model, preserving the Java model's equations, unit conversions, internal substeps and output rounding. It is the first step toward delegating compute-intensive numerical workloads to Rust; it is not yet connected to the Spring Boot API or RabbitMQ workers.
 
 ### Job lifecycle
 
@@ -243,6 +255,16 @@ The script starts the stack, interrupts RabbitMQ, submits a simulation while the
 ## ODE–PDE coupled preview
 
 The coupled endpoint runs the ODE first, converts its flow trajectory from L/min to mm³/s, divides by the explicitly supplied effective cross-sectional area (mm²), and interpolates the resulting axial velocity through the PDE time integration. The effective area is an abstract computational parameter, not a patient-specific vessel or cannula measurement. Coupling is one-way; PDE concentration does not feed back into the ODE. See [the mathematical specification](docs/MATHEMATICAL_MODEL_ODE_PDE.md).
+
+The standalone Rust ODE engine can be tested independently:
+
+~~~bash
+cd rust-engine
+cargo test
+cargo run --release
+~~~
+
+It emits a sample trajectory as CSV. Java remains the API implementation while numerical parity and repeatable Java/Rust benchmarks are established. See [the Rust engine notes](rust-engine/README.md).
 
 The stateless preview API is isolated from PostgreSQL and RabbitMQ and can be built with:
 
