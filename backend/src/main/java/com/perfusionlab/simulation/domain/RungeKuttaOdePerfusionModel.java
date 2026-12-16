@@ -5,7 +5,6 @@ import com.perfusionlab.simulation.api.OdeSimulationResponse;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -15,8 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
  * It models a first-order flow response and a lumped resistance-compliance pressure compartment.
  * It is not clinically validated and is not intended for patient care.
  */
-@Component
-@ConditionalOnProperty(name = "perfusion.ode.engine", havingValue = "java", matchIfMissing = true)
+@Component("javaOdePerfusionEngine")
 public class RungeKuttaOdePerfusionModel implements OdePerfusionEngine {
     public static final String MODEL_VERSION = "0.2.0-ode-prototype";
     private static final double SVR_DYN_TO_MMHG_S_PER_ML = 1333.22;
