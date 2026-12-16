@@ -1,0 +1,31 @@
+name: Rust ODE Engine CI
+
+on:
+  push:
+    paths:
+      - "rust-engine/**"
+      - ".github/workflows/rust-engine-ci.yml"
+  pull_request:
+    paths:
+      - "rust-engine/**"
+      - ".github/workflows/rust-engine-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Test Rust engine
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run tests
+        run: cargo test --all-targets
+      - name: Run Clippy
+        run: cargo clippy --all-targets -- -D warnings
