@@ -1,0 +1,19 @@
+[package]
+name = "perfusionlab-rust-engine"
+version = "0.1.0"
+edition = "2021"
+description = "Rust numerical ODE engine for the PerfusionLab educational simulation platform"
+license = "Apache-2.0"
+
+[lib]
+name = "perfusionlab_rust_engine"
+path = "src/lib.rs"
+
+[[bin]]
+name = "perfusionlab-ode"
+path = "src/main.rs"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
