@@ -11,6 +11,9 @@ chrono = { version = "0.4", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
 
+[dev-dependencies]
+serde_json = "1"
+
 [lib]
 name = "perfusionlab_rust_engine"
 path = "src/lib.rs"
