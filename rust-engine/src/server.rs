@@ -20,12 +20,15 @@ struct AppState {
 struct SimulationRequest {
     initial_flow_l_min: f64,
     target_flow_l_min: f64,
+    #[serde(rename = "hemoglobinGdL")]
     hemoglobin_g_dl: f64,
     arterial_saturation: f64,
     systemic_vascular_resistance: f64,
     body_surface_area_m2: f64,
+    #[serde(rename = "arterialComplianceMlPerMmHg")]
     arterial_compliance_ml_per_mmhg: f64,
     flow_time_constant_seconds: f64,
+    #[serde(rename = "venousPressureMmHg")]
     venous_pressure_mmhg: f64,
     duration_seconds: f64,
     step_seconds: f64,
