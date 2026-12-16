@@ -25,6 +25,10 @@ spring:
         default-requeue-rejected: false
 
 perfusion:
+  ode:
+    engine: ${PERFUSION_ODE_ENGINE:java}
+    rust:
+      base-url: ${RUST_ODE_BASE_URL:http://localhost:8081}
   admin:
     token: ${PERFUSION_ADMIN_TOKEN:}
   role: ${PERFUSION_ROLE:api}
