@@ -55,7 +55,7 @@ impl std::fmt::Display for SimulationError {
             Self::InvalidParameter(name) => write!(f, "invalid simulation parameter: {name}"),
             Self::TooManyPoints => {
                 write!(f, "simulation exceeds 3601 points; increase step_seconds")
-            },
+            }
         }
     }
 }
