@@ -53,7 +53,9 @@ impl std::fmt::Display for SimulationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::InvalidParameter(name) => write!(f, "invalid simulation parameter: {name}"),
-            Self::TooManyPoints => write!(f, "simulation exceeds 3601 points; increase step_seconds"),
+            Self::TooManyPoints => {
+                write!(f, "simulation exceeds 3601 points; increase step_seconds")
+            },
         }
     }
 }
@@ -74,10 +76,25 @@ impl OdeParameters {
             ("target_flow_l_min", self.target_flow_l_min, 0.1, 10.0),
             ("hemoglobin_g_dl", self.hemoglobin_g_dl, 1.0, 25.0),
             ("arterial_saturation", self.arterial_saturation, 0.50, 1.0),
-            ("systemic_vascular_resistance", self.systemic_vascular_resistance, 100.0, 5000.0),
+            (
+                "systemic_vascular_resistance",
+                self.systemic_vascular_resistance,
+                100.0,
+                5000.0,
+            ),
             ("body_surface_area_m2", self.body_surface_area_m2, 0.3, 3.0),
-            ("arterial_compliance_ml_per_mmhg", self.arterial_compliance_ml_per_mmhg, 0.1, 10.0),
-            ("flow_time_constant_seconds", self.flow_time_constant_seconds, 0.1, 60.0),
+            (
+                "arterial_compliance_ml_per_mmhg",
+                self.arterial_compliance_ml_per_mmhg,
+                0.1,
+                10.0,
+            ),
+            (
+                "flow_time_constant_seconds",
+                self.flow_time_constant_seconds,
+                0.1,
+                60.0,
+            ),
             ("venous_pressure_mmhg", self.venous_pressure_mmhg, 0.0, 30.0),
             ("duration_seconds", self.duration_seconds, 0.1, 3600.0),
             ("step_seconds", self.step_seconds, 0.01, 5.0),
@@ -108,18 +125,25 @@ pub fn simulate(parameters: &OdeParameters) -> Result<OdeResult, SimulationError
 
     let resistance = parameters.systemic_vascular_resistance / SVR_DYN_TO_MMHG_S_PER_ML;
     let pressure_time_constant = resistance * parameters.arterial_compliance_ml_per_mmhg;
-    let stable_internal_step =
-        parameters.flow_time_constant_seconds.min(pressure_time_constant) / 5.0;
+    let stable_internal_step = parameters
+        .flow_time_constant_seconds
+        .min(pressure_time_constant)
+        / 5.0;
 
     let initial_pressure = parameters.venous_pressure_mmhg
         + (parameters.initial_flow_l_min * 1000.0 / 60.0) * resistance;
-    let mut state = State { flow: parameters.initial_flow_l_min, pressure: initial_pressure };
+    let mut state = State {
+        flow: parameters.initial_flow_l_min,
+        pressure: initial_pressure,
+    };
     let mut time = 0.0;
     let mut points = Vec::with_capacity(steps + 1);
     points.push(make_point(time, state, parameters));
 
     for _ in 0..steps {
-        let output_interval = parameters.step_seconds.min(parameters.duration_seconds - time);
+        let output_interval = parameters
+            .step_seconds
+            .min(parameters.duration_seconds - time);
         let mut remaining = output_interval;
         while remaining > EPSILON {
             let h = stable_internal_step.min(remaining);
@@ -147,8 +171,7 @@ fn derivative(state: State, p: &OdeParameters) -> State {
     let outflow_ml_per_second = (state.pressure - p.venous_pressure_mmhg) / resistance;
     State {
         flow: (p.target_flow_l_min - state.flow) / p.flow_time_constant_seconds,
-        pressure: (flow_ml_per_second - outflow_ml_per_second)
-            / p.arterial_compliance_ml_per_mmhg,
+        pressure: (flow_ml_per_second - outflow_ml_per_second) / p.arterial_compliance_ml_per_mmhg,
     }
 }
 
@@ -232,18 +255,26 @@ mod tests {
         let result = simulate(&sample()).unwrap();
         let point = result.points.last().unwrap();
         assert!(point.oxygen_delivery_ml_min > 0.0);
-        assert!((point.oxygen_delivery_index_ml_min_m2
-            - point.oxygen_delivery_ml_min / 1.9).abs() < 0.0001);
+        assert!(
+            (point.oxygen_delivery_index_ml_min_m2 - point.oxygen_delivery_ml_min / 1.9).abs()
+                < 0.0001
+        );
     }
 
     #[test]
     fn rejects_non_finite_and_out_of_range_parameters() {
         let mut p = sample();
         p.target_flow_l_min = f64::NAN;
-        assert_eq!(simulate(&p), Err(SimulationError::InvalidParameter("target_flow_l_min")));
+        assert_eq!(
+            simulate(&p),
+            Err(SimulationError::InvalidParameter("target_flow_l_min"))
+        );
         let mut p = sample();
         p.step_seconds = 0.001;
-        assert_eq!(simulate(&p), Err(SimulationError::InvalidParameter("step_seconds")));
+        assert_eq!(
+            simulate(&p),
+            Err(SimulationError::InvalidParameter("step_seconds"))
+        );
     }
 
     #[test]
