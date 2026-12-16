@@ -63,6 +63,18 @@ Requirements: Docker Engine and Docker Compose.
 
 ~~~bash
 docker compose -f infra/docker-compose.yml up --build -d
+The Rust numerical HTTP service can be started independently with the optional Compose profile:
+
+~~~bash
+# Start the complete platform plus the Rust engine
+docker compose -f infra/docker-compose.yml --profile rust-engine up --build -d
+
+# Rust engine health check
+curl http://localhost:8081/health
+~~~
+
+The Rust service exposes `POST /api/v1/simulations/ode` and `GET /health`. It is an independently deployable compute service; the Spring Boot ODE preview still uses Java until a subsequent adapter and cross-language parity test are completed.
+
 ~~~
 
 API and web console: http://localhost:8080

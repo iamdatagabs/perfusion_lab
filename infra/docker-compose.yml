@@ -156,6 +156,24 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+
+  rust-engine:
+    profiles: ["rust-engine"]
+    build:
+      context: ..
+      dockerfile: rust-engine/Dockerfile
+    container_name: perfusionlab-rust-engine
+    environment:
+      PORT: 8081
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8081/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
 volumes:
   perfusionlab_pgdata:
   perfusionlab_rabbitdata:
