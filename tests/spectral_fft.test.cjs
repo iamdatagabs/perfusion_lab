@@ -66,7 +66,7 @@ test('FFT rejeita implicitamente comprimentos que não são potência de dois? N
 });
 
 test('Welch estima potência integrada próxima à variância de uma senoide', () => {
-  const welchMatch = html.match(/function welch\\(data,segmentLength=256,overlap=128\\)\\{[\\s\\S]*?\\n\\}/);
+  const welchMatch = html.match(/function welch\(data,segmentLength=256,overlap=128\)\{[\s\S]*?\n\}/);
   assert.ok(welchMatch, 'A função welch deve existir em spectral.html');
   const welch = new Function('FS', `${match[0]};${welchMatch[0]};return welch;`)(100);
   const fs = 100, n = 1024, amplitude = 2, frequency = 10 * fs / 256;
