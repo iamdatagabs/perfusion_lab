@@ -26,6 +26,8 @@
 <div class="control"><label for="pulse">Amplitude pulsátil <output id="pulseOut">35%</output></label><input id="pulse" type="range" min="0" max="90" value="35" step="1"><p class="hint">Escala relativa da oscilação fundamental em torno do fluxo médio.</p></div>
 <div class="control"><label for="noise">Ruído aditivo <output id="noiseOut">2%</output></label><input id="noise" type="range" min="0" max="20" value="2" step="1"></div>
 <div class="control"><label for="shape">Forma de onda</label><select id="shape"><option value="harmonic">Harmônica (fundamental + harmônicos)</option><option value="smooth">Predominantemente senoidal</option><option value="distorted">Assimétrica (harmônicos reforçados)</option></select></div>
+<div class="control"><label for="coupling">Acoplamento Q–P <output id="couplingOut">85%</output></label><input id="coupling" type="range" min="0" max="100" value="85" step="1"><p class="hint">Escala da componente de pressão derivada do fluxo. Não representa uma relação fisiológica calibrada.</p></div>
+<div class="control"><label for="delay">Atraso sintético P em relação a Q <output id="delayOut">80 ms</output></label><input id="delay" type="range" min="0" max="250" value="80" step="10"></div>
 <div class="btns"><button class="btn primary" id="run">Recalcular FFT</button><button class="btn" id="csv">Exportar CSV</button></div>
 <p class="hint" style="margin-top:16px">Amostragem: 100 Hz · Janela: 10,24 s · N = 1024 · Resolução espectral: aproximadamente 0,098 Hz.</p>
 </aside>
@@ -40,6 +42,9 @@
 <article class="chart-card"><div class="chart-head"><h2>Domínio do tempo</h2><small>FLUXO SINTÉTICO · L/min</small></div><canvas id="wave"></canvas></article>
 <article class="chart-card spectrum"><div class="chart-head"><h2>Domínio da frequência</h2><small>AMPLITUDE · L/min</small></div><canvas id="spectrum"></canvas></article>
 <article class="chart-card spectrum"><div class="chart-head"><h2>Densidade espectral de potência — Welch</h2><small>PSD · (L/min)²/Hz</small></div><canvas id="psd"></canvas><p class="hint">Estimativa média de periodogramas com segmentos de 256 amostras, 50% de sobreposição e janela Hann. A PSD representa distribuição de potência por unidade de frequência; não deve ser confundida com o espectro de amplitude.</p></article>
+<article class="chart-card"><div class="chart-head"><h2>Pressão sintética associada</h2><small>PRESSÃO ARTIFICIAL · mmHg</small></div><canvas id="pressure"></canvas></article>
+<article class="chart-card spectrum"><div class="chart-head"><h2>Coerência espectral Q–P</h2><small>MAGNITUDE AO QUADRADO · 0–1</small></div><canvas id="coherence"></canvas><p class="hint">Coerência estimada por Welch: 0 indica baixa associação linear no bin; 1 indica associação linear perfeita no estimador. A interpretação depende do número de segmentos, ruído e estacionariedade.</p></article>
+<article class="chart-card spectrum"><div class="chart-head"><h2>Fase cruzada Q–P</h2><small>FASE · RADIANOS</small></div><canvas id="phase"></canvas><p class="hint">Convenção: fase de S<sub>QP</sub> = X<sub>Q</sub> · conjugado(X<sub>P</sub>). O sinal positivo corresponde a atraso de P em relação a Q para a senoide sintética usada neste experimento.</p></article>
 </div>
 <div class="explain">
 <article><h3>O que a FFT revela?</h3><p>A Transformada Rápida de Fourier reorganiza o sinal em componentes espectrais. O pico fundamental acompanha a frequência configurada; picos em múltiplos inteiros podem aparecer devido aos harmônicos inseridos na forma de onda sintética.</p></article>
@@ -84,28 +89,52 @@ function welch(data,segmentLength=256,overlap=128){
  }
  return acc.map((power,k)=>({f:k*FS/segmentLength,psd:segments?power/segments:0}));
 }
+function crossWelch(q,p,segmentLength=256,overlap=128){
+ const step=segmentLength-overlap,window=Array.from({length:segmentLength},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(segmentLength-1)));
+ const windowPower=window.reduce((sum,v)=>sum+v*v,0),sqq=new Array(segmentLength/2+1).fill(0),spp=new Array(segmentLength/2+1).fill(0),sqpRe=new Array(segmentLength/2+1).fill(0),sqpIm=new Array(segmentLength/2+1).fill(0);let segments=0;
+ for(let start=0;start+segmentLength<=Math.min(q.length,p.length);start+=step){
+  const qs=q.slice(start,start+segmentLength),ps=p.slice(start,start+segmentLength),qm=qs.reduce((a,b)=>a+b,0)/segmentLength,pm=ps.reduce((a,b)=>a+b,0)/segmentLength;
+  const qr=qs.map((v,i)=>(v-qm)*window[i]),qi=new Array(segmentLength).fill(0),pr=ps.map((v,i)=>(v-pm)*window[i]),pi=new Array(segmentLength).fill(0);fft(qr,qi);fft(pr,pi);
+  for(let k=0;k<=segmentLength/2;k++){
+   const factor=(k!==0&&k!==segmentLength/2?2:1)/(FS*windowPower);
+   const qPower=(qr[k]*qr[k]+qi[k]*qi[k])*factor,pPower=(pr[k]*pr[k]+pi[k]*pi[k])*factor;
+   const crossRe=(qr[k]*pr[k]+qi[k]*pi[k])*factor,crossIm=(qi[k]*pr[k]-qr[k]*pi[k])*factor;
+   sqq[k]+=qPower;spp[k]+=pPower;sqpRe[k]+=crossRe;sqpIm[k]+=crossIm;
+  }
+  segments++;
+ }
+ return sqq.map((qPower,k)=>{const pPower=spp[k]/Math.max(segments,1),cr=sqpRe[k]/Math.max(segments,1),ci=sqpIm[k]/Math.max(segments,1),qq=qPower/Math.max(segments,1);return {f:k*FS/segmentLength,coherence:Math.max(0,Math.min(1,(cr*cr+ci*ci)/Math.max(qq*pPower,1e-20))),phase:Math.atan2(ci,cr),sqq:qq,spp:pPower};});
+}
+function makePressure(flow){
+ const coupling=+el('coupling').value/100,delaySamples=Math.round(+el('delay').value*FS/1000),mean=flow.reduce((a,b)=>a+b,0)/flow.length;
+ return flow.map((_,i)=>80+coupling*3*(flow[(i-delaySamples+flow.length)%flow.length]-mean)+(+el('noise').value/100)*2*(Math.sin(i*7.123)*Math.cos(i*2.417)));
+}
 function canvasSetup(canvas){const dpr=window.devicePixelRatio||1,rect=canvas.getBoundingClientRect();canvas.width=Math.max(1,Math.round(rect.width*dpr));canvas.height=Math.max(1,Math.round(rect.height*dpr));const c=canvas.getContext('2d');c.scale(dpr,dpr);return {c,w:rect.width,h:rect.height};}
 function draw(canvasId,values,opts){
  const {c,w,h}=canvasSetup(el(canvasId)),L=48,R=14,T=14,B=30,pw=w-L-R,ph=h-T-B;c.clearRect(0,0,w,h);c.font='10px DM Mono, monospace';c.fillStyle='#8299a9';c.strokeStyle='#1d394b';c.lineWidth=1;
- for(let j=0;j<=4;j++){const y=T+ph*j/4;c.beginPath();c.moveTo(L,y);c.lineTo(w-R,y);c.stroke();c.fillText((opts.max*(1-j/4)).toFixed(opts.decimals||1),5,y+3);}
+ for(let j=0;j<=4;j++){const y=T+ph*j/4;c.beginPath();c.moveTo(L,y);c.lineTo(w-R,y);c.stroke();const min=opts.min??0;c.fillText((opts.max-(opts.max-min)*j/4).toFixed(opts.decimals||1),5,y+3);}
  c.strokeStyle='#56d6df';c.lineWidth=1.8;c.beginPath();
- values.forEach((v,i)=>{const x=L+(i/(values.length-1))*pw,y=T+ph*(1-v/opts.max);if(i===0)c.moveTo(x,y);else c.lineTo(x,y);});c.stroke();
+ values.forEach((v,i)=>{const x=L+(i/(values.length-1))*pw,y=T+ph*((opts.max-v)/(opts.max-(opts.min??0)));if(i===0)c.moveTo(x,y);else c.lineTo(x,y);});c.stroke();
  c.fillStyle='#8299a9';c.fillText(opts.left||'',L,h-8);c.textAlign='right';c.fillText(opts.right||'',w-R,h-8);c.textAlign='left';
  if(opts.marker){const x=L+(opts.marker/(values.length-1))*pw;c.strokeStyle='#a99aff';c.setLineDash([4,4]);c.beginPath();c.moveTo(x,T);c.lineTo(x,T+ph);c.stroke();c.setLineDash([]);}
 }
 function render(){
- const data=makeSignal(),bins=spectrum(data),mean=data.reduce((a,b)=>a+b,0)/N,f0=+el('hr').value/60;
+ const data=makeSignal(),pressure=makePressure(data),bins=spectrum(data),mean=data.reduce((a,b)=>a+b,0)/N,f0=+el('hr').value/60;
  const maxF=10,visible=bins.filter(b=>b.f<=maxF),peak=visible.reduce((a,b)=>b.a>a.a?b:a,{f:0,a:0});
  const fundamental=bins.reduce((a,b)=>Math.abs(b.f-f0)<Math.abs(a.f-f0)?b:a,bins[0]);
  let harmonic=0;for(let n=2;n<=5;n++){const target=f0*n,b=bins.reduce((a,x)=>Math.abs(x.f-target)<Math.abs(a.f-target)?x:a,bins[0]);harmonic+=b.a;}
  el('dominant').textContent=peak.f.toFixed(2)+' Hz';el('amplitude').textContent=fundamental.a.toFixed(3);el('avg').textContent=mean.toFixed(2)+' L/min';el('harmonics').textContent=(100*harmonic/Math.max(fundamental.a,1e-9)).toFixed(1)+'%';
  const waveMax=Math.max(1,...data)*1.15;draw('wave',data,{max:waveMax,left:'0 s',right:(N/FS).toFixed(2)+' s',decimals:1});
  const psd=welch(data),psdVisible=psd.filter(p=>p.f<=10),psdMax=Math.max(1e-8,...psdVisible.map(p=>p.psd))*1.18;draw('psd',psdVisible.map(p=>p.psd),{max:psdMax,left:'0 Hz',right:'10 Hz',decimals:3});
+ draw('pressure',pressure,{min:40,max:120,left:'0 s',right:(N/FS).toFixed(2)+' s',decimals:0});
+ const cross=crossWelch(data,pressure),crossVisible=cross.filter(p=>p.f<=10);
+ draw('coherence',crossVisible.map(p=>p.coherence),{min:0,max:1,left:'0 Hz',right:'10 Hz',decimals:2});
+ draw('phase',crossVisible.map(p=>p.phase),{min:-Math.PI,max:Math.PI,left:'0 Hz',right:'10 Hz',decimals:2});
  const spectrumValues=visible.map(b=>b.a),specMax=Math.max(.05,...spectrumValues)*1.18;draw('spectrum',spectrumValues,{max:specMax,left:'0 Hz',right:maxF+' Hz',decimals:2,marker:Math.round(f0/(FS/N))});
  latest=data.map((v,i)=>({time_s:i/FS,flow_l_min:v}));
 }
-function syncLabels(){el('hrOut').textContent=el('hr').value+' bpm';el('meanOut').textContent=(+el('mean').value).toFixed(1).replace('.',',')+' L/min';el('pulseOut').textContent=el('pulse').value+'%';el('noiseOut').textContent=el('noise').value+'%';}
-['hr','mean','pulse','noise','shape'].forEach(id=>el(id).addEventListener('input',()=>{syncLabels();render();}));
+function syncLabels(){el('hrOut').textContent=el('hr').value+' bpm';el('meanOut').textContent=(+el('mean').value).toFixed(1).replace('.',',')+' L/min';el('pulseOut').textContent=el('pulse').value+'%';el('noiseOut').textContent=el('noise').value+'%';el('couplingOut').textContent=el('coupling').value+'%';el('delayOut').textContent=el('delay').value+' ms';}
+['hr','mean','pulse','noise','shape','coupling','delay'].forEach(id=>el(id).addEventListener('input',()=>{syncLabels();render();}));
 el('run').addEventListener('click',render);
 el('csv').addEventListener('click',()=>{const rows=['time_s,flow_l_min'].concat(latest.map(x=>x.time_s.toFixed(3)+','+x.flow_l_min.toFixed(6)));const blob=new Blob([rows.join('\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='perfusionlab-synthetic-flow.csv';a.click();URL.revokeObjectURL(url);});
 window.addEventListener('resize',render);syncLabels();render();
