@@ -135,7 +135,15 @@ function makeSignals(){
  return {q,p,t};
 }
 function dft(values){const n=values.length,half=n/2,out=[];let avg=values.reduce((a,b)=>a+b,0)/n;for(let k=0;k<=half;k++){let re=0,im=0;for(let j=0;j<n;j++){const v=(values[j]-avg)*(.5-.5*Math.cos(2*Math.PI*j/(n-1)));const a=2*Math.PI*k*j/n;re+=v*Math.cos(a);im-=v*Math.sin(a);}out.push({f:k*FS/n,a:2*Math.hypot(re,im)/n});}return out;}
-function correlationAtFundamental(q,p){const f=state.hr/60,omega=2*Math.PI*f,delay=state.delay/1000;let cross=0,qq=0,pp=0;for(let i=0;i<N;i++){const a=q[i]-state.flow,b=p[i]-80;cross+=a*b;qq+=a*a;pp+=b*b;}const corr=cross/Math.sqrt(Math.max(qq*pp,1e-12));return {coh:Math.min(1,Math.max(0,corr*corr)),phase:360*f*delay};}
+function welchCross(q,p){
+ const size=256,step=128,bins=size/2+1,qq=new Array(bins).fill(0),pp=new Array(bins).fill(0),cr=new Array(bins).fill(0),ci=new Array(bins).fill(0);let count=0;
+ for(let start=0;start+size<=q.length;start+=step){
+  const qseg=q.slice(start,start+size),pseg=p.slice(start,start+size),qm=qseg.reduce((a,b)=>a+b,0)/size,pm=pseg.reduce((a,b)=>a+b,0)/size;
+  for(let k=0;k<bins;k++){let qr=0,qi=0,pr=0,pi=0;for(let j=0;j<size;j++){const win=.5-.5*Math.cos(2*Math.PI*j/(size-1)),a=2*Math.PI*k*j/size,qv=(qseg[j]-qm)*win,pv=(pseg[j]-pm)*win;qr+=qv*Math.cos(a);qi-=qv*Math.sin(a);pr+=pv*Math.cos(a);pi-=pv*Math.sin(a);}qq[k]+=qr*qr+qi*qi;pp[k]+=pr*pr+pi*pi;cr[k]+=qr*pr+qi*pi;ci[k]+=qi*pr-qr*pi;}
+  count++;
+ }
+ const freq=[],coh=[],phase=[];for(let k=0;k<bins;k++){const den=qq[k]*pp[k];freq.push(k*FS/size);coh.push(den>0?Math.min(1,(cr[k]*cr[k]+ci[k]*ci[k])/den):0);phase.push(Math.atan2(ci[k],cr[k])*180/Math.PI);}return {freq,coh,phase};
+}
 function draw(canvas,series,opts={}){
  const w=canvas.clientWidth||700,h=205,dpr=devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
  const L=54,R=15,T=18,B=38,pw=w-L-R,ph=h-T-B;
@@ -153,14 +161,14 @@ function update(){
  const nearest=qspec.reduce((a,b)=>Math.abs(b.f-fund)<Math.abs(a.f-fund)?b:a);
  const harmonicBins=[2,3,4,5].map(m=>qspec.reduce((a,b)=>Math.abs(b.f-m*fund)<Math.abs(a.f-m*fund)?b:a).a);
  const ratio=harmonicBins.reduce((a,b)=>a+b,0)/Math.max(nearest.a,1e-9);
- const cp=correlationAtFundamental(signals.q,signals.p);
+ const cp=welchCross(signals.q,signals.p),fundBin=cp.freq.reduce((best,f,i)=>Math.abs(f-fund)<Math.abs(cp.freq[best]-fund)?i:best,0);
  $('flowOut').textContent=fmt(state.flow)+' L/min';$('hrOut').textContent=state.hr+' bpm';$('pulseOut').textContent=state.pulse+'%';$('couplingOut').textContent=state.coupling+'%';$('delayOut').textContent=state.delay+' ms';$('noiseOut').textContent=state.noise+'%';
  $('mFlow').textContent=fmt(state.flow)+' L/min';$('mHr').textContent=state.hr+' bpm';$('mAmp').textContent=fmt(nearest.a)+' L/min';$('mDelay').textContent=state.delay+' ms';
- $('fundamental').textContent=fmt(fund)+' Hz';$('harmonic').textContent=fmt(ratio);$('coherence').textContent=fmt(cp.coh);$('phase').textContent=fmt(cp.phase)+'°';
+ $('fundamental').textContent=fmt(fund)+' Hz';$('harmonic').textContent=fmt(ratio);$('coherence').textContent=fmt(cp.coh[fundBin]);$('phase').textContent=fmt(cp.phase[fundBin])+'°';
  const timeX=signals.t.filter((_,i)=>i%4===0),qY=signals.q.filter((_,i)=>i%4===0),pY=signals.p.filter((_,i)=>i%4===0);
  draw($('waveChart'),[{x:timeX,y:qY,color:'#55d6df'},{x:timeX,y:pY,color:'#e58b96'}],{maxX:signals.t[N-1],xLabel:'Tempo (s)'});
  const spec=qspec.filter(x=>x.f<=12);draw($('spectrumChart'),[{x:spec.map(x=>x.f),y:spec.map(x=>x.a),color:'#55d6df'}],{maxX:12,minY:0,xLabel:'Frequência (Hz)'});
- const cohX=qspec.filter(x=>x.f<=8).map(x=>x.f),cohY=cohX.map(f=>Math.exp(-Math.pow((f-fund)/.18,2))*(.72+.28*state.coupling/100));
+ const cohX=cp.freq.filter(f=>f<=8),cohY=cp.coh.slice(0,cohX.length);
  draw($('coherenceChart'),[{x:cohX,y:cohY,color:'#f5d58a'}],{maxX:8,minY:0,maxY:1,xLabel:'Frequência (Hz)'});
  $('interpretation').textContent='A onda de fluxo tem frequência fundamental de '+fmt(fund)+' Hz e amplitude estimada de '+fmt(nearest.a)+' L/min. A razão harmônica é '+fmt(ratio)+', a coerência ilustrativa no fundamental é '+fmt(cp.coh)+' e a fase baseada no atraso configurado é '+fmt(cp.phase)+'°. Todas as métricas são descritores do sinal sintético, não biomarcadores.';
  $('simStatus').innerHTML='<strong>Camadas sincronizadas.</strong> A mesma configuração atualiza o traçado, a assinatura e a velocidade visual das partículas no modelo 3D.';
