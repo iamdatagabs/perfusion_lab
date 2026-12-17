@@ -19,7 +19,7 @@ PerfusionLab is an academic software engineering project exploring computational
 GitHub's language breakdown is generated from the source files; the Rust implementation is maintained under `rust-engine/`.
 
 
-- Interactive Spectral Hemodynamics module: synthetic flow waveform generation, radix-2 Cooley–Tukey FFT, time/frequency plots, Welch power spectral density (PSD), harmonic descriptors and CSV export. See [method and limitations](docs/SPECTRAL_HEMODYNAMICS_FOURIER.md) and [numerical validation](docs/SPECTRAL_FFT_VALIDATION.md).\n- Responsive Portuguese MVP web console with dashboard, simulation form, recent job history and worker-cluster inventory.
+- Interactive Spectral Hemodynamics module: paired synthetic flow/pressure signals, radix-2 Cooley–Tukey FFT, Welch PSD, cross-spectral coherence and phase, harmonic descriptors and CSV export. See [method and limitations](docs/SPECTRAL_HEMODYNAMICS_FOURIER.md) and [numerical validation](docs/SPECTRAL_FFT_VALIDATION.md).\n- Responsive Portuguese MVP web console with dashboard, simulation form, recent job history and worker-cluster inventory.
 - Standalone GitHub Pages frontend and same-origin frontend bundled into the Spring Boot Docker image.
 - Java 21 + Spring Boot API and separately runnable worker role from the same artifact.
 - Stateless ODE/PDE preview API with RK4 ODE, SSP-RK2 convection-diffusion-reaction PDE, and an experimental one-way ODE→PDE coupled endpoint.
