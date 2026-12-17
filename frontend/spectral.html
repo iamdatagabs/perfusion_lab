@@ -39,6 +39,7 @@
 <div class="charts">
 <article class="chart-card"><div class="chart-head"><h2>Domínio do tempo</h2><small>FLUXO SINTÉTICO · L/min</small></div><canvas id="wave"></canvas></article>
 <article class="chart-card spectrum"><div class="chart-head"><h2>Domínio da frequência</h2><small>AMPLITUDE · L/min</small></div><canvas id="spectrum"></canvas></article>
+<article class="chart-card spectrum"><div class="chart-head"><h2>Densidade espectral de potência — Welch</h2><small>PSD · (L/min)²/Hz</small></div><canvas id="psd"></canvas><p class="hint">Estimativa média de periodogramas com segmentos de 256 amostras, 50% de sobreposição e janela Hann. A PSD representa distribuição de potência por unidade de frequência; não deve ser confundida com o espectro de amplitude.</p></article>
 </div>
 <div class="explain">
 <article><h3>O que a FFT revela?</h3><p>A Transformada Rápida de Fourier reorganiza o sinal em componentes espectrais. O pico fundamental acompanha a frequência configurada; picos em múltiplos inteiros podem aparecer devido aos harmônicos inseridos na forma de onda sintética.</p></article>
@@ -72,6 +73,17 @@ function spectrum(data){
  for(let k=0;k<=N/2;k++){let mag=Math.hypot(re[k],im[k])/(N*.5);if(k!==0&&k!==N/2)mag*=2;bins.push({f:k*FS/N,a:mag});}
  return bins;
 }
+function welch(data,segmentLength=256,overlap=128){
+ const step=segmentLength-overlap,window=Array.from({length:segmentLength},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(segmentLength-1)));
+ const windowPower=window.reduce((sum,v)=>sum+v*v,0),acc=new Array(segmentLength/2+1).fill(0);let segments=0;
+ for(let start=0;start+segmentLength<=data.length;start+=step){
+  const segment=data.slice(start,start+segmentLength),mean=segment.reduce((a,b)=>a+b,0)/segmentLength;
+  const re=segment.map((v,i)=>(v-mean)*window[i]),im=new Array(segmentLength).fill(0);fft(re,im);
+  for(let k=0;k<=segmentLength/2;k++){let power=(re[k]*re[k]+im[k]*im[k])/(FS*windowPower);if(k!==0&&k!==segmentLength/2)power*=2;acc[k]+=power;}
+  segments++;
+ }
+ return acc.map((power,k)=>({f:k*FS/segmentLength,psd:segments?power/segments:0}));
+}
 function canvasSetup(canvas){const dpr=window.devicePixelRatio||1,rect=canvas.getBoundingClientRect();canvas.width=Math.max(1,Math.round(rect.width*dpr));canvas.height=Math.max(1,Math.round(rect.height*dpr));const c=canvas.getContext('2d');c.scale(dpr,dpr);return {c,w:rect.width,h:rect.height};}
 function draw(canvasId,values,opts){
  const {c,w,h}=canvasSetup(el(canvasId)),L=48,R=14,T=14,B=30,pw=w-L-R,ph=h-T-B;c.clearRect(0,0,w,h);c.font='10px DM Mono, monospace';c.fillStyle='#8299a9';c.strokeStyle='#1d394b';c.lineWidth=1;
@@ -88,6 +100,7 @@ function render(){
  let harmonic=0;for(let n=2;n<=5;n++){const target=f0*n,b=bins.reduce((a,x)=>Math.abs(x.f-target)<Math.abs(a.f-target)?x:a,bins[0]);harmonic+=b.a;}
  el('dominant').textContent=peak.f.toFixed(2)+' Hz';el('amplitude').textContent=fundamental.a.toFixed(3);el('avg').textContent=mean.toFixed(2)+' L/min';el('harmonics').textContent=(100*harmonic/Math.max(fundamental.a,1e-9)).toFixed(1)+'%';
  const waveMax=Math.max(1,...data)*1.15;draw('wave',data,{max:waveMax,left:'0 s',right:(N/FS).toFixed(2)+' s',decimals:1});
+ const psd=welch(data),psdVisible=psd.filter(p=>p.f<=10),psdMax=Math.max(1e-8,...psdVisible.map(p=>p.psd))*1.18;draw('psd',psdVisible.map(p=>p.psd),{max:psdMax,left:'0 Hz',right:'10 Hz',decimals:3});
  const spectrumValues=visible.map(b=>b.a),specMax=Math.max(.05,...spectrumValues)*1.18;draw('spectrum',spectrumValues,{max:specMax,left:'0 Hz',right:maxF+' Hz',decimals:2,marker:Math.round(f0/(FS/N))});
  latest=data.map((v,i)=>({time_s:i/FS,flow_l_min:v}));
 }
