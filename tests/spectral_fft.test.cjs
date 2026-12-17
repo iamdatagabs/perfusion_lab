@@ -64,3 +64,20 @@ test('FFT rejeita implicitamente comprimentos que não são potência de dois? N
   // O algoritmo Cooley–Tukey implementado é radix-2; a página fixa N = 1024.
   assert.equal(1024 & (1024 - 1), 0);
 });
+
+test('Welch estima potência integrada próxima à variância de uma senoide', () => {
+  const welchMatch = html.match(/function welch\\(data,segmentLength=256,overlap=128\\)\\{[\\s\\S]*?\\n\\}/);
+  assert.ok(welchMatch, 'A função welch deve existir em spectral.html');
+  const welch = new Function('FS', `${match[0]};${welchMatch[0]};return welch;`)(100);
+  const fs = 100, n = 1024, amplitude = 2, frequency = 10 * fs / 256;
+  const signal = Array.from({ length: n }, (_, i) =>
+    amplitude * Math.sin(2 * Math.PI * frequency * i / fs)
+  );
+  const estimate = welch(signal, 256, 128);
+  const df = fs / 256;
+  const integratedPower = estimate.reduce((sum, bin) => sum + bin.psd * df, 0);
+  const expectedVariance = amplitude * amplitude / 2;
+  assert.ok(Math.abs(integratedPower - expectedVariance) / expectedVariance < 0.06,
+    `potência integrada ${integratedPower} deveria se aproximar de ${expectedVariance}`);
+  assert.ok(estimate[10].psd > estimate[2].psd);
+});
