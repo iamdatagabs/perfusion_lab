@@ -1,0 +1,27 @@
+name: Spectral FFT validation
+
+on:
+  push:
+    paths:
+      - 'frontend/spectral.html'
+      - 'tests/**'
+      - '.github/workflows/spectral-fft.yml'
+  pull_request:
+    paths:
+      - 'frontend/spectral.html'
+      - 'tests/**'
+      - '.github/workflows/spectral-fft.yml'
+  workflow_dispatch:
+
+jobs:
+  fft-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run FFT numerical tests
+        run: node --test tests/spectral_fft.test.cjs
