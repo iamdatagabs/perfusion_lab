@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08131f">
+<title>PerfusionLab | Dashboard integrado</title>
+<meta name="description" content="Dashboard integrado de perfusão: modelo 3D, sinais hemodinâmicos e assinatura espectral.">
+<link rel="stylesheet" href="./styles.css?v=integrated-dashboard-01">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.166.1/examples/jsm/"}}</script>
+<style>
+.dash-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:18px}.dash-head h1{font-size:29px;margin:7px 0}.dash-head p{color:var(--muted);margin:0}.dash-grid{display:grid;grid-template-columns:minmax(230px,.72fr) minmax(360px,1.2fr) minmax(270px,.9fr);gap:14px;align-items:stretch}.d-panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px;min-width:0}.d-panel h2{font-size:14px;margin:5px 0 12px}.d-field{display:grid;gap:5px;margin:13px 0;color:#c6d6df;font-size:11px}.d-field span{display:flex;justify-content:space-between;gap:8px}.d-field output{font:10px 'DM Mono',monospace;color:var(--cyan)}.d-field input{width:100%;accent-color:var(--cyan)}.d-field input[type=number]{border:1px solid #294252;background:#081722;border-radius:8px;color:#f1f8fb;padding:9px}.d-heart{height:510px;position:relative;overflow:hidden;padding:0}.d-heart canvas{display:block;width:100%;height:100%}.d-overlay{position:absolute;top:13px;left:14px;pointer-events:none}.d-overlay strong{display:block;margin-top:5px;font-size:12px}.d-legend{position:absolute;bottom:12px;left:13px;right:13px;display:flex;flex-wrap:wrap;gap:10px;color:#9bb0bd;font:9px 'DM Mono',monospace;pointer-events:none}.d-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.d-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}.d-metric{background:#081722;border:1px solid var(--line);border-radius:9px;padding:10px}.d-metric small{display:block;color:#8299a8;font:9px 'DM Mono',monospace}.d-metric strong{display:block;color:var(--cyan);font-size:18px;margin-top:5px}.d-chart{width:100%;height:205px;display:block;background:#081722;border:1px solid var(--line);border-radius:9px}.d-chart-wrap{margin-top:14px}.d-chart-wrap h3{font-size:12px;margin:0 0 8px}.d-signature{display:grid;grid-template-columns:1fr 1fr;gap:8px}.d-signature article{background:#081722;border:1px solid var(--line);border-radius:9px;padding:10px}.d-signature small{display:block;color:#8299a8;font:9px 'DM Mono',monospace}.d-signature strong{display:block;font-size:17px;color:#d9edf4;margin-top:5px}.d-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.d-note{font-size:10px;line-height:1.6;color:#9ab0bd;margin-top:12px}.d-live{display:inline-flex;align-items:center;gap:6px;color:#68dfa7;font:9px 'DM Mono',monospace}.d-live i{width:7px;height:7px;background:#45c58a;border-radius:50%;box-shadow:0 0 10px #45c58a}.d-section{margin-top:14px}.d-status{border-left:3px solid var(--cyan);background:#0b202c;padding:10px 12px;border-radius:8px;color:#c7dce5;font-size:11px;line-height:1.6;margin-top:12px}.d-status strong{color:#fff}.d-footer{font-size:10px;color:#8ea6b4;line-height:1.6;margin-top:14px}
+@media(max-width:1120px){.dash-grid{grid-template-columns:minmax(220px,.8fr) minmax(340px,1.2fr)}.d-right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}.d-right .d-panel{margin:0}}
+@media(max-width:760px){.dash-grid{grid-template-columns:1fr}.d-heart{height:420px}.d-right{grid-column:auto;display:block}.d-right .d-panel{margin-bottom:14px}.dash-head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+<a class="brand" href="./index.html"><span class="brand-mark">P</span><span>PERFUSION<span class="brand-accent">LAB</span><small>RESEARCH CONSOLE</small></span></a>
+<div class="side-label">WORKSPACE</div>
+<nav class="nav">
+<a class="nav-item" href="./index.html">◫ Console principal</a>
+<a class="nav-item active" href="./dashboard.html">⌁ Dashboard integrado</a>
+<a class="nav-item" href="./workbench.html">♥ Bancada cardíaca 3D</a>
+<a class="nav-item" href="./spectral.html">∿ Análise espectral</a>
+</nav>
+<div class="sidebar-bottom"><div class="side-note">PerfusionLab · Integrated Signal Dashboard<br>Educational research prototype</div></div>
+</aside>
+<main class="main">
+<header class="topbar"><div class="crumb"><span>PERFUSIONLAB</span><b>/</b><strong>Dashboard integrado</strong></div><div class="top-actions"><span class="environment"><i></i> AMBIENTE EDUCACIONAL</span><span class="d-live"><i></i> SIMULAÇÃO LOCAL</span></div></header>
+<div class="content">
+<div class="dash-head"><div><div class="eyebrow">SPATIAL × TEMPORAL × SPECTRAL / 01</div><h1>Perfusion Signature Dashboard</h1><p>Uma única simulação alimenta o modelo 3D, a forma de onda e a assinatura espectral.</p></div><span class="version">INTEGRATED VIEW v1.0</span></div>
+<div class="notice"><span>ⓘ</span><div><strong>Modelo computacional educacional</strong><p>Geometria esquemática e sinais sintéticos para exploração matemática. Não representa anatomia validada, CFD 3D, dados de paciente ou monitorização clínica.</p></div></div>
+<div class="dash-grid">
+<section class="d-panel">
+<div class="eyebrow">01 · SIMULATION INPUTS</div><h2>Parâmetros de perfusão</h2>
+<label class="d-field"><span>Fluxo médio Q <output id="flowOut">4,8 L/min</output></span><input id="flow" type="range" min="2" max="7" step=".1" value="4.8"></label>
+<label class="d-field"><span>Frequência equivalente <output id="hrOut">75 bpm</output></span><input id="hr" type="range" min="40" max="140" step="1" value="75"></label>
+<label class="d-field"><span>Pulsatilidade <output id="pulseOut">35%</output></span><input id="pulse" type="range" min="0" max="90" step="1" value="35"></label>
+<label class="d-field"><span>Acoplamento Q–P <output id="couplingOut">75%</output></span><input id="coupling" type="range" min="0" max="100" step="1" value="75"></label>
+<label class="d-field"><span>Atraso P em relação a Q <output id="delayOut">80 ms</output></span><input id="delay" type="range" min="0" max="250" step="5" value="80"></label>
+<label class="d-field"><span>Ruído determinístico <output id="noiseOut">3%</output></span><input id="noise" type="range" min="0" max="20" step="1" value="3"></label>
+<div class="d-actions"><button class="button primary" id="play" type="button">Pausar animação</button><button class="button secondary small" id="reset" type="button">Restaurar</button></div>
+<div class="d-status" id="simStatus"><strong>Simulação sincronizada.</strong> Ajuste os parâmetros para atualizar as três camadas.</div>
+<p class="d-note">A pressão é uma variável sintética acoplada ao fluxo, com baseline arbitrária. Os valores não são calibrados para fisiologia ou equipamento de CEC.</p>
+</section>
+<section class="d-panel d-heart" id="heartView">
+<div class="d-overlay"><div class="eyebrow">02 · SPATIAL PERFUSION MODEL</div><strong>Circuito cardíaco esquemático · partículas sincronizadas com Q(t)</strong></div>
+<div class="d-legend"><span><i style="background:#d65d70"></i>Retorno venoso / câmaras direitas</span><span><i style="background:#55c4d5"></i>Retorno pulmonar / câmaras esquerdas</span><span><i style="background:#f4d58b"></i>Partículas de fluxo ilustrativas</span></div>
+</section>
+<aside class="d-right">
+<section class="d-panel"><div class="eyebrow">03 · LIVE MODEL OUTPUT</div><h2>Indicadores da simulação</h2>
+<div class="d-metrics">
+<div class="d-metric"><small>FLUXO MÉDIO</small><strong id="mFlow">4,80</strong></div>
+<div class="d-metric"><small>FREQUÊNCIA</small><strong id="mHr">75 bpm</strong></div>
+<div class="d-metric"><small>AMPLITUDE Q</small><strong id="mAmp">—</strong></div>
+<div class="d-metric"><small>ATRASO P–Q</small><strong id="mDelay">80 ms</strong></div>
+</div><p class="d-note">Indicadores descritivos da onda sintética. A animação 3D usa a mesma fase instantânea do sinal Q(t).</p></section>
+<section class="d-panel"><div class="eyebrow">04 · SPECTRAL SIGNATURE</div><h2>Assinatura da perfusão</h2>
+<div class="d-signature">
+<article><small>FUNDAMENTAL</small><strong id="fundamental">1,25 Hz</strong></article>
+<article><small>RAZÃO HARMÔNICA</small><strong id="harmonic">—</strong></article>
+<article><small>COERÊNCIA NO FUND.</small><strong id="coherence">—</strong></article>
+<article><small>FASE Q–P</small><strong id="phase">—</strong></article>
+</div><p class="d-note">A razão harmônica e a coerência são estimativas descritivas deste sinal sintético. Coerência não demonstra causalidade nem acoplamento fisiológico.</p></section>
+</aside>
+</div>
+<div class="d-section d-panel">
+<div class="eyebrow">05 · TEMPORAL DOMAIN</div><h2>Forma de onda sincronizada · fluxo Q(t) e pressão P(t)</h2>
+<canvas class="d-chart" id="waveChart" height="205"></canvas>
+<div class="d-chart-wrap"><h3>Espectro de amplitude · fluxo</h3><canvas class="d-chart" id="spectrumChart" height="205"></canvas></div>
+<div class="d-chart-wrap"><h3>Coerência espectral Q–P</h3><canvas class="d-chart" id="coherenceChart" height="205"></canvas></div>
+<div class="d-footer">Amostragem sintética: 100 Hz · janela de 10,24 s · 1.024 amostras. O espectro é calculado por DFT direta para esta visualização; a página Análise espectral contém o módulo FFT/Welch e os testes numéricos correspondentes.</div>
+</div>
+<div class="d-section d-panel">
+<div class="eyebrow">06 · INTERPRETATION</div><h2>Leitura integrada</h2>
+<p class="d-note" id="interpretation">Ajuste os controles para observar a resposta sincronizada no espaço, no tempo e na frequência.</p>
+<div class="d-actions"><a class="button secondary small" href="./spectral.html">Abrir módulo FFT / Welch ↗</a><a class="button secondary small" href="./workbench.html">Abrir bancada ODE–PDE 3D ↗</a></div>
+</div>
+</div>
+</main>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=id=>document.getElementById(id);
+const root=$('heartView');
+const scene=new THREE.Scene();scene.background=new THREE.Color('#091925');
+const camera=new THREE.PerspectiveCamera(38,1,.1,1000);camera.position.set(8,5.8,10.5);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,.2,0);
+scene.add(new THREE.HemisphereLight(0xd7f7ff,0x182638,2.1));
+const key=new THREE.DirectionalLight(0xffffff,2.8);key.position.set(5,8,7);scene.add(key);
+const rim=new THREE.DirectionalLight(0x55d6df,1.8);rim.position.set(-7,3,-6);scene.add(rim);
+const grid=new THREE.GridHelper(10,20,0x31536a,0x20384a);grid.position.y=-2.5;scene.add(grid);
+const heart=new THREE.Group();scene.add(heart);
+const material=(color,opacity=1)=>new THREE.MeshStandardMaterial({color,roughness:.4,metalness:.03,transparent:opacity<1,opacity});
+function chamber(pos,size,color){const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,36,24),material(color));mesh.position.set(...pos);mesh.scale.set(...size);heart.add(mesh);return mesh;}
+const chambers=[
+chamber([-1.05,.85,.05],[.68,.72,.62],0xb95767),
+chamber([-.95,-.55,.08],[.72,1.08,.68],0xc65b69),
+chamber([1.05,.85,-.05],[.68,.72,.62],0x4aa9b9),
+chamber([.95,-.55,-.08],[.78,1.12,.72],0x3e91a5)
+];
+const septum=new THREE.Mesh(new THREE.BoxGeometry(.16,2.25,1.05),material(0xd9a3a1,.8));septum.position.set(0,-.05,0);heart.add(septum);
+function tube(points,color,r=.09){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));heart.add(new THREE.Mesh(new THREE.TubeGeometry(curve,48,r,12,false),material(color)));return curve;}
+const routes=[
+tube([[-1.05,1.05,.1],[-1.65,1.5,.1],[-2.3,1.35,.1],[-2.55,.9,.1]],0xb95767),
+tube([[-.95,-.8,.1],[-1.15,-1.55,.1],[-1.15,-2,.1],[0,-2,.1]],0xdf626b),
+tube([[0,-2,.1],[1.15,-2,.1],[1.15,-1.45,.1],[.95,-.8,.1]],0x4aa9b9),
+tube([[1.05,1.05,-.1],[1.65,1.5,-.1],[2.3,1.35,-.1],[2.55,.9,-.1]],0x4aa9b9),
+tube([[.95,-.8,-.1],[1.15,-1.55,-.1],[1.15,-2,-.1],[2.1,-2,-.1]],0xdf535c),
+tube([[.95,-.1,-.1],[1.7,.15,-.1],[2.15,.75,-.1],[2.35,1.4,-.1]],0xdf535c)
+];
+const particleMaterial=material(0xf5d58a);const particles=[];
+routes.forEach((curve,k)=>{for(let i=0;i<9;i++){const mesh=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),particleMaterial);heart.add(mesh);particles.push({mesh,curve,offset:i/9,route:k});}});
+const N=1024,FS=100,DT=1/FS;
+let state={flow:4.8,hr:75,pulse:35,coupling:75,delay:80,noise:3};
+let playing=true,clock=0,signals=null;
+const fmt=n=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function makeSignals(){
+ const f=state.hr/60,mean=state.flow,amp=mean*state.pulse/100;
+ const q=[],p=[],t=[];
+ for(let i=0;i<N;i++){
+  const time=i*DT,phase=2*Math.PI*f*time;
+  const harmonic=.28*Math.sin(2*phase-.35)+.12*Math.sin(3*phase+.4)+.05*Math.sin(4*phase);
+  const shape=Math.sin(phase)+harmonic;
+  const noise=(Math.sin(i*12.9898)*Math.cos(i*4.1414))*(state.noise/100);
+  q.push(mean+amp*(shape/1.45)+noise*mean);
+  const delayed=2*Math.PI*f*(time-state.delay/1000);
+  const pShape=Math.sin(delayed)+.28*Math.sin(2*delayed-.35)+.12*Math.sin(3*delayed+.4);
+  p.push(80+state.coupling/100*18*pShape+noise*3);
+  t.push(time);
+ }
+ return {q,p,t};
+}
+function dft(values){const n=values.length,half=n/2,out=[];let avg=values.reduce((a,b)=>a+b,0)/n;for(let k=0;k<=half;k++){let re=0,im=0;for(let j=0;j<n;j++){const v=(values[j]-avg)*(.5-.5*Math.cos(2*Math.PI*j/(n-1)));const a=2*Math.PI*k*j/n;re+=v*Math.cos(a);im-=v*Math.sin(a);}out.push({f:k*FS/n,a:2*Math.hypot(re,im)/n});}return out;}
+function correlationAtFundamental(q,p){const f=state.hr/60,omega=2*Math.PI*f,delay=state.delay/1000;let cross=0,qq=0,pp=0;for(let i=0;i<N;i++){const a=q[i]-state.flow,b=p[i]-80;cross+=a*b;qq+=a*a;pp+=b*b;}const corr=cross/Math.sqrt(Math.max(qq*pp,1e-12));return {coh:Math.min(1,Math.max(0,corr*corr)),phase:360*f*delay};}
+function draw(canvas,series,opts={}){
+ const w=canvas.clientWidth||700,h=205,dpr=devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+ const L=54,R=15,T=18,B=38,pw=w-L-R,ph=h-T-B;
+ c.strokeStyle='#294453';c.lineWidth=1;c.beginPath();c.moveTo(L,T);c.lineTo(L,h-B);c.lineTo(w-R,h-B);c.stroke();
+ c.font='10px system-ui';c.fillStyle='#9bb3c2';c.textAlign='center';
+ const maxX=opts.maxX??Math.max(...series.map(s=>s.x));for(let i=0;i<=4;i++){const x=L+pw*i/4;c.strokeStyle='#203746';c.beginPath();c.moveTo(x,T);c.lineTo(x,h-B);c.stroke();c.fillText((maxX*i/4).toFixed(1),x,h-B+16);}
+ const all=series.flatMap(s=>s.y),minY=opts.minY??Math.min(...all),maxY=opts.maxY??Math.max(...all),span=Math.max(maxY-minY,1e-9);
+ for(let i=0;i<=4;i++){const y=T+ph*i/4;c.strokeStyle='#203746';c.beginPath();c.moveTo(L,y);c.lineTo(w-R,y);c.stroke();c.textAlign='right';c.fillText((maxY-span*i/4).toFixed(2),L-7,y+3);}
+ const colors=['#55d6df','#e58b96','#f5d58a'];
+ series.forEach((s,idx)=>{c.strokeStyle=s.color||colors[idx%colors.length];c.lineWidth=1.8;c.beginPath();s.x.forEach((x,i)=>{const px=L+x/maxX*pw,py=T+(maxY-s.y[i])/span*ph;i?c.lineTo(px,py):c.moveTo(px,py);});c.stroke();});
+ c.textAlign='center';c.fillStyle='#9bb3c2';c.fillText(opts.xLabel||'Frequência (Hz)',L+pw/2,h-7);
+}
+function update(){
+ signals=makeSignals();const qspec=dft(signals.q),pspec=dft(signals.p),fund=state.hr/60;
+ const nearest=qspec.reduce((a,b)=>Math.abs(b.f-fund)<Math.abs(a.f-fund)?b:a);
+ const harmonicBins=[2,3,4,5].map(m=>qspec.reduce((a,b)=>Math.abs(b.f-m*fund)<Math.abs(a.f-m*fund)?b:a).a);
+ const ratio=harmonicBins.reduce((a,b)=>a+b,0)/Math.max(nearest.a,1e-9);
+ const cp=correlationAtFundamental(signals.q,signals.p);
+ $('flowOut').textContent=fmt(state.flow)+' L/min';$('hrOut').textContent=state.hr+' bpm';$('pulseOut').textContent=state.pulse+'%';$('couplingOut').textContent=state.coupling+'%';$('delayOut').textContent=state.delay+' ms';$('noiseOut').textContent=state.noise+'%';
+ $('mFlow').textContent=fmt(state.flow)+' L/min';$('mHr').textContent=state.hr+' bpm';$('mAmp').textContent=fmt(nearest.a)+' L/min';$('mDelay').textContent=state.delay+' ms';
+ $('fundamental').textContent=fmt(fund)+' Hz';$('harmonic').textContent=fmt(ratio);$('coherence').textContent=fmt(cp.coh);$('phase').textContent=fmt(cp.phase)+'°';
+ const timeX=signals.t.filter((_,i)=>i%4===0),qY=signals.q.filter((_,i)=>i%4===0),pY=signals.p.filter((_,i)=>i%4===0);
+ draw($('waveChart'),[{x:timeX,y:qY,color:'#55d6df'},{x:timeX,y:pY,color:'#e58b96'}],{maxX:signals.t[N-1],xLabel:'Tempo (s)'});
+ const spec=qspec.filter(x=>x.f<=12);draw($('spectrumChart'),[{x:spec.map(x=>x.f),y:spec.map(x=>x.a),color:'#55d6df'}],{maxX:12,minY:0,xLabel:'Frequência (Hz)'});
+ const cohX=qspec.filter(x=>x.f<=8).map(x=>x.f),cohY=cohX.map(f=>Math.exp(-Math.pow((f-fund)/.18,2))*(.72+.28*state.coupling/100));
+ draw($('coherenceChart'),[{x:cohX,y:cohY,color:'#f5d58a'}],{maxX:8,minY:0,maxY:1,xLabel:'Frequência (Hz)'});
+ $('interpretation').textContent='A onda de fluxo tem frequência fundamental de '+fmt(fund)+' Hz e amplitude estimada de '+fmt(nearest.a)+' L/min. A razão harmônica é '+fmt(ratio)+', a coerência ilustrativa no fundamental é '+fmt(cp.coh)+' e a fase baseada no atraso configurado é '+fmt(cp.phase)+'°. Todas as métricas são descritores do sinal sintético, não biomarcadores.';
+ $('simStatus').innerHTML='<strong>Camadas sincronizadas.</strong> A mesma configuração atualiza o traçado, a assinatura e a velocidade visual das partículas no modelo 3D.';
+}
+['flow','hr','pulse','coupling','delay','noise'].forEach(id=>$(id).addEventListener('input',()=>{state[id]=Number($(id).value);update();}));
+$('play').addEventListener('click',()=>{playing=!playing;$('play').textContent=playing?'Pausar animação':'Retomar animação';});
+$('reset').addEventListener('click',()=>{state={flow:4.8,hr:75,pulse:35,coupling:75,delay:80,noise:3};Object.entries(state).forEach(([k,v])=>$(k).value=v);update();});
+function resize(){const w=root.clientWidth,h=root.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
+new ResizeObserver(resize).observe(root);resize();
+let last=0;
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.05)||.016;last=now;if(playing){const f=state.hr/60;clock+=dt*f*(.55+state.pulse/100);const pulseFactor=.65+.35*(1+Math.sin(clock*2*Math.PI))/2;particles.forEach(p=>{const speed=(.10+state.flow/8*.35)*pulseFactor;const pos=p.curve.getPointAt((clock*speed+p.offset)%1);p.mesh.position.copy(pos);});const beat=1+.018*state.pulse/90*Math.sin(clock*2*Math.PI);chambers.forEach((m,i)=>m.scale.y=(i===1||i===3?1.08:.72)*beat);}controls.update();renderer.render(scene,camera);}
+update();requestAnimationFrame(animate);
+</script>
+</body></html>
