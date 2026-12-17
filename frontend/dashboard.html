@@ -134,7 +134,8 @@ function makeSignals(){
  }
  return {q,p,t};
 }
-function dft(values){const n=values.length,half=n/2,out=[];let avg=values.reduce((a,b)=>a+b,0)/n;for(let k=0;k<=half;k++){let re=0,im=0;for(let j=0;j<n;j++){const v=(values[j]-avg)*(.5-.5*Math.cos(2*Math.PI*j/(n-1)));const a=2*Math.PI*k*j/n;re+=v*Math.cos(a);im-=v*Math.sin(a);}out.push({f:k*FS/n,a:2*Math.hypot(re,im)/n});}return out;}
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}}for(let len=2;len<=n;len<<=1){const angle=-2*Math.PI/len,wr0=Math.cos(angle),wi0=Math.sin(angle);for(let i=0;i<n;i+=len){let wr=1,wi=0;for(let j=0;j<len/2;j++){const u=i+j,v=i+j+len/2,tr=wr*re[v]-wi*im[v],ti=wr*im[v]+wi*re[v];re[v]=re[u]-tr;im[v]=im[u]-ti;re[u]+=tr;im[u]+=ti;const nextWr=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=nextWr;}}}}
+function dft(values){const n=values.length,re=values.slice(),im=new Array(n).fill(0),avg=re.reduce((a,b)=>a+b,0)/n;for(let i=0;i<n;i++)re[i]=(re[i]-avg)*(.5-.5*Math.cos(2*Math.PI*i/(n-1)));fft(re,im);const out=[];for(let k=0;k<=n/2;k++){let a=2*Math.hypot(re[k],im[k])/n;if(k!==0&&k!==n/2)a*=1;out.push({f:k*FS/n,a});}return out;}
 function welchCross(q,p){
  const size=256,step=128,bins=size/2+1,qq=new Array(bins).fill(0),pp=new Array(bins).fill(0),cr=new Array(bins).fill(0),ci=new Array(bins).fill(0);let count=0;
  for(let start=0;start+size<=q.length;start+=step){
@@ -157,7 +158,7 @@ function draw(canvas,series,opts={}){
  c.textAlign='center';c.fillStyle='#9bb3c2';c.fillText(opts.xLabel||'Frequência (Hz)',L+pw/2,h-7);
 }
 function update(){
- signals=makeSignals();const qspec=dft(signals.q),pspec=dft(signals.p),fund=state.hr/60;
+ signals=makeSignals();const qspec=dft(signals.q),fund=state.hr/60;
  const nearest=qspec.reduce((a,b)=>Math.abs(b.f-fund)<Math.abs(a.f-fund)?b:a);
  const harmonicBins=[2,3,4,5].map(m=>qspec.reduce((a,b)=>Math.abs(b.f-m*fund)<Math.abs(a.f-m*fund)?b:a).a);
  const ratio=harmonicBins.reduce((a,b)=>a+b,0)/Math.max(nearest.a,1e-9);
