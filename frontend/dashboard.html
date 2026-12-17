@@ -66,7 +66,7 @@
 </aside>
 </div>
 <div class="d-section d-panel">
-<div class="eyebrow">05 · TEMPORAL DOMAIN</div><h2>Forma de onda sincronizada · fluxo Q(t) e pressão P(t)</h2>
+<div class="eyebrow">05 · TEMPORAL DOMAIN</div><h2>Forma de onda sincronizada · Q(t) e P(t), normalizadas separadamente</h2>
 <canvas class="d-chart" id="waveChart" height="205"></canvas>
 <div class="d-chart-wrap"><h3>Espectro de amplitude · fluxo</h3><canvas class="d-chart" id="spectrumChart" height="205"></canvas></div>
 <div class="d-chart-wrap"><h3>Coerência espectral Q–P</h3><canvas class="d-chart" id="coherenceChart" height="205"></canvas></div>
@@ -165,8 +165,8 @@ function update(){
  $('flowOut').textContent=fmt(state.flow)+' L/min';$('hrOut').textContent=state.hr+' bpm';$('pulseOut').textContent=state.pulse+'%';$('couplingOut').textContent=state.coupling+'%';$('delayOut').textContent=state.delay+' ms';$('noiseOut').textContent=state.noise+'%';
  $('mFlow').textContent=fmt(state.flow)+' L/min';$('mHr').textContent=state.hr+' bpm';$('mAmp').textContent=fmt(nearest.a)+' L/min';$('mDelay').textContent=state.delay+' ms';
  $('fundamental').textContent=fmt(fund)+' Hz';$('harmonic').textContent=fmt(ratio);$('coherence').textContent=fmt(cp.coh[fundBin]);$('phase').textContent=fmt(cp.phase[fundBin])+'°';
- const timeX=signals.t.filter((_,i)=>i%4===0),qY=signals.q.filter((_,i)=>i%4===0),pY=signals.p.filter((_,i)=>i%4===0);
- draw($('waveChart'),[{x:timeX,y:qY,color:'#55d6df'},{x:timeX,y:pY,color:'#e58b96'}],{maxX:signals.t[N-1],xLabel:'Tempo (s)'});
+ const timeX=signals.t.filter((_,i)=>i%4===0),qScale=Math.max(...signals.q)-Math.min(...signals.q),pScale=Math.max(...signals.p)-Math.min(...signals.p),qY=signals.q.filter((_,i)=>i%4===0).map(v=>(v-state.flow)/Math.max(qScale/2,1e-9)),pY=signals.p.filter((_,i)=>i%4===0).map(v=>(v-80)/Math.max(pScale/2,1e-9));
+ draw($('waveChart'),[{x:timeX,y:qY,color:'#55d6df'},{x:timeX,y:pY,color:'#e58b96'}],{maxX:signals.t[N-1],minY:-1.2,maxY:1.2,xLabel:'Tempo (s)'});
  const spec=qspec.filter(x=>x.f<=12);draw($('spectrumChart'),[{x:spec.map(x=>x.f),y:spec.map(x=>x.a),color:'#55d6df'}],{maxX:12,minY:0,xLabel:'Frequência (Hz)'});
  const cohX=cp.freq.filter(f=>f<=8),cohY=cp.coh.slice(0,cohX.length);
  draw($('coherenceChart'),[{x:cohX,y:cohY,color:'#f5d58a'}],{maxX:8,minY:0,maxY:1,xLabel:'Frequência (Hz)'});
