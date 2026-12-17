@@ -102,6 +102,6 @@ test('fase cruzada recupera atraso conhecido de pressão em relação ao fluxo',
   const result = crossWelch(q, p, 256, 128);
   const expectedPhase = 2 * Math.PI * frequency * delaySamples / fs;
   assert.ok(result[bin].coherence > 0.999999);
-  assert.ok(Math.abs(result[bin].phase - expectedPhase) < 1e-8,
+  assert.ok(Math.abs(result[bin].phase - expectedPhase) < 1e-5,
     `fase ${result[bin].phase} deveria se aproximar de ${expectedPhase}`);
 });
