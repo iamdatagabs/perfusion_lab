@@ -1,0 +1,69 @@
+# Spectral Hemodynamics — especificação do módulo
+
+## Objetivo
+
+Demonstrar análise espectral de sinais de fluxo sintéticos associados a um cenário didático de perfusão. O módulo complementa os modelos ODE/PDE do PerfusionLab com uma etapa de processamento de sinais no domínio da frequência.
+
+**Página interativa:** [frontend/spectral.html](../frontend/spectral.html)
+
+## Pergunta exploratória
+
+Como a frequência fundamental, a amplitude pulsátil e a presença de componentes harmônicos alteram a representação espectral de uma curva sintética de fluxo?
+
+Esta pergunta é computacional e didática. Não implica que os descritores calculados sejam biomarcadores, medidas de desempenho de equipamentos ou indicadores de adequação de perfusão.
+
+## Método implementado
+
+1. Gerar N = 1024 amostras de fluxo artificial a uma frequência de amostragem Fs = 100 Hz.
+2. Construir a curva como combinação configurável de componente fundamental, segundo ao quarto harmônicos e ruído determinístico.
+3. Remover a média e aplicar janela de Hann para reduzir a descontinuidade nas bordas do segmento.
+4. Calcular a FFT radix-2 Cooley–Tukey em JavaScript, com complexidade O(N log N).
+5. Exibir a curva temporal e o espectro unilateral de amplitude.
+6. Exportar as amostras sintéticas em CSV para análise externa e reprodutibilidade.
+
+A resolução nominal em frequência é Fs/N, aproximadamente 0,0977 Hz. O módulo apresenta magnitudes em unidades de fluxo (L/min) e identifica a frequência do maior bin no intervalo visualizado.
+
+## Parâmetros
+
+| Parâmetro | Faixa | Interpretação |
+|---|---:|---|
+| Frequência fundamental | 40–140 bpm | Frequência de oscilação usada na geração |
+| Fluxo médio | 2–7 L/min | Deslocamento vertical do sinal |
+| Amplitude pulsátil | 0–90% | Escala da componente oscilatória |
+| Ruído | 0–20% | Perturbação determinística para reprodutibilidade |
+| Forma de onda | 3 cenários | Controle dos harmônicos inseridos |
+
+## Métricas demonstrativas
+
+- Frequência dominante: frequência do maior bin espectral exibido até 10 Hz.
+- Amplitude fundamental: magnitude do bin mais próximo da frequência configurada.
+- Fluxo médio: média aritmética das amostras no domínio do tempo.
+- Razão harmônica: soma das magnitudes dos bins mais próximos do segundo ao quinto harmônico, dividida pela magnitude fundamental.
+
+A razão harmônica é uma estatística interna desta demonstração, não uma métrica clínica validada ou padronizada.
+
+## Verificações e limitações
+
+- A implementação FFT utiliza entrada com tamanho potência de dois (1024).
+- A janela de Hann reduz leakage espectral, mas altera a resolução efetiva e a amplitude observada.
+- A frequência de amostragem define a frequência de Nyquist (50 Hz).
+- O sinal não inclui dinâmica de bomba, circuito real, resposta de sensores, turbulência, propriedades reológicas ou interação paciente-equipamento.
+- Não foram realizados estudos de validade externa, calibração instrumental ou validação clínica.
+- Nenhum dado de paciente é coletado ou processado.
+
+## Próximas etapas de pesquisa
+
+1. Criar testes unitários para a FFT com sinais de frequência e amplitude conhecidas.
+2. Comparar a implementação com NumPy/SciPy e documentar erro numérico.
+3. Estudar filtragem, detrending, janelamento e estimativa de densidade espectral de potência (Welch).
+4. Investigar métricas de variabilidade e coerência entre fluxo e pressão em sinais experimentais devidamente autorizados e anonimizados.
+5. Definir protocolo de aquisição, unidades, calibração, frequência de amostragem e critérios de qualidade antes de qualquer estudo com dados reais.
+6. Avaliar com especialista em perfusão e engenharia biomédica a plausibilidade fisiológica das hipóteses e a relevância das variáveis.
+
+## Reprodutibilidade
+
+O gerador utiliza ruído determinístico e parâmetros explícitos. A exportação CSV registra tempo em segundos e fluxo em L/min. Para reproduzir uma configuração, registrar os valores dos controles e a versão do repositório.
+
+## Aviso
+
+O PerfusionLab é um protótipo acadêmico/educacional. Não é dispositivo médico, sistema de suporte à decisão clínica ou substituto da avaliação de profissionais habilitados. Os resultados não devem ser utilizados para orientar assistência, ajustar equipamentos ou definir parâmetros em pacientes.
