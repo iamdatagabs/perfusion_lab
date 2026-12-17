@@ -67,3 +67,14 @@ O gerador utiliza ruído determinístico e parâmetros explícitos. A exportaç�
 ## Aviso
 
 O PerfusionLab é um protótipo acadêmico/educacional. Não é dispositivo médico, sistema de suporte à decisão clínica ou substituto da avaliação de profissionais habilitados. Os resultados não devem ser utilizados para orientar assistência, ajustar equipamentos ou definir parâmetros em pacientes.
+
+
+## Densidade espectral de potência pelo método de Welch
+
+O módulo também estima a densidade espectral de potência (PSD) por média de periodogramas segmentados (Welch). A configuração demonstrativa utiliza segmentos de 256 amostras, sobreposição de 128 amostras (50%) e janela Hann. Cada segmento tem sua média removida antes da aplicação da janela e da FFT.
+
+Para cada segmento, a estimativa bilateral é normalizada pela frequência de amostragem e pela energia da janela; em seguida, é convertida para espectro unilateral, dobrando os bins interiores. Os periodogramas são então promediados. A unidade apresentada é (L/min)²/Hz.
+
+A PSD responde a uma pergunta diferente do espectro de amplitude: descreve como a potência/variância do sinal se distribui em frequência. A potência integrada em frequência pode ser comparada à variância do sinal, respeitadas as convenções de normalização e os efeitos de segmentação/janelamento.
+
+**Limitações:** a configuração fixa de segmento e sobreposição é didática, não otimizada para dados fisiológicos específicos. O estimador supõe segmentos suficientemente comparáveis; mudanças rápidas, não estacionariedade, artefatos e tendências podem alterar a interpretação. O gráfico limita a visualização a 0–10 Hz, embora a estimativa seja calculada até a frequência de Nyquist. A implementação ainda requer validação independente abrangente antes de uso em pesquisa com sinais reais.
