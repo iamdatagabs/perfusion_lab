@@ -83,7 +83,7 @@ test('Welch estima potência integrada próxima à variância de uma senoide', (
 });
 
 
-const crossMatch = html.match(/function crossWelch\(q,p,segmentLength=256,overlap=128\)\{[\\s\\S]*?\n\}/);
+const crossMatch = html.match(/function crossWelch\(q,p,segmentLength=256,overlap=128\)\{[\s\S]*?\n\}/);
 assert.ok(crossMatch, 'A função crossWelch deve existir em spectral.html');
 const crossWelch = new Function('FS', `${match[0]};${crossMatch[0]};return crossWelch;`)(100);
 
