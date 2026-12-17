@@ -81,3 +81,27 @@ test('Welch estima potência integrada próxima à variância de uma senoide', (
     `potência integrada ${integratedPower} deveria se aproximar de ${expectedVariance}`);
   assert.ok(estimate[10].psd > estimate[2].psd);
 });
+
+
+const crossMatch = html.match(/function crossWelch\(q,p,segmentLength=256,overlap=128\)\{[\\s\\S]*?\n\}/);
+assert.ok(crossMatch, 'A função crossWelch deve existir em spectral.html');
+const crossWelch = new Function('FS', `${match[0]};${crossMatch[0]};return crossWelch;`)(100);
+
+test('coerência de sinais idênticos é aproximadamente 1 nas frequências com potência', () => {
+  const fs = 100, n = 1024, frequency = 100 * 25 / 256;
+  const q = Array.from({ length: n }, (_, i) => Math.sin(2 * Math.PI * frequency * i / fs));
+  const result = crossWelch(q, q, 256, 128);
+  assert.ok(result[25].coherence > 0.999999);
+  assert.ok(Math.abs(result[25].phase) < 1e-8);
+});
+
+test('fase cruzada recupera atraso conhecido de pressão em relação ao fluxo', () => {
+  const fs = 100, n = 1024, bin = 25, frequency = fs * bin / 256, delaySamples = 2;
+  const q = Array.from({ length: n }, (_, i) => Math.sin(2 * Math.PI * frequency * i / fs));
+  const p = Array.from({ length: n }, (_, i) => Math.sin(2 * Math.PI * frequency * (i - delaySamples) / fs));
+  const result = crossWelch(q, p, 256, 128);
+  const expectedPhase = 2 * Math.PI * frequency * delaySamples / fs;
+  assert.ok(result[bin].coherence > 0.999999);
+  assert.ok(Math.abs(result[bin].phase - expectedPhase) < 1e-8,
+    `fase ${result[bin].phase} deveria se aproximar de ${expectedPhase}`);
+});
