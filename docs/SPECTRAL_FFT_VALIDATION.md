@@ -11,6 +11,7 @@ Este conjunto de testes verifica a implementação radix-2 Cooley–Tukey utiliz
 3. **Senoide em bin conhecido:** o pico deve ocorrer no bin esperado, com magnitude não normalizada igual a (A N/2) para senoide real de amplitude (A).
 4. **Duas senoides:** os dois componentes devem aparecer nos bins configurados, sem energia relevante em um bin de controle.
 5. **Pré-condição radix-2:** a configuração de produção utiliza N = 1024, potência de dois.
+6. **PSD de Welch:** para uma senoide sintética de frequência conhecida, a potência integrada estimada deve se aproximar da variância teórica do sinal, dentro de uma tolerância definida.
 
 ## Execução local
 
