@@ -14,8 +14,8 @@ import org.springframework.web.server.ResponseStatusException;
  * It models a first-order flow response and a lumped resistance-compliance pressure compartment.
  * It is not clinically validated and is not intended for patient care.
  */
-@Component
-public class RungeKuttaOdePerfusionModel {
+@Component("javaOdePerfusionEngine")
+public class RungeKuttaOdePerfusionModel implements OdePerfusionEngine {
     public static final String MODEL_VERSION = "0.2.0-ode-prototype";
     private static final double SVR_DYN_TO_MMHG_S_PER_ML = 1333.22;
     private static final int MAX_POINTS = 3601;

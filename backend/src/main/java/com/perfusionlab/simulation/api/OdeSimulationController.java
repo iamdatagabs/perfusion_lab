@@ -1,6 +1,6 @@
 package com.perfusionlab.simulation.api;
 
-import com.perfusionlab.simulation.domain.RungeKuttaOdePerfusionModel;
+import com.perfusionlab.simulation.domain.OdePerfusionEngine;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,9 +12,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v2/simulations")
 @CrossOrigin(origins = "*")
 public class OdeSimulationController {
-    private final RungeKuttaOdePerfusionModel model;
+    private final OdePerfusionEngine model;
 
-    public OdeSimulationController(RungeKuttaOdePerfusionModel model) {
+    public OdeSimulationController(OdePerfusionEngine model) {
         this.model = model;
     }
 
