@@ -8,7 +8,7 @@ const html = fs.readFileSync(htmlPath, 'utf8');
 const match = html.match(/function fft\(re,im\)\{[\s\S]*?\n\}/);
 
 assert.ok(match, 'A implementação fft(re, im) deve existir em spectral.html');
-const fft = new Function('re', 'im', match[0]);
+const fft = new Function(`${match[0]}; return fft;`)();
 
 function transform(real) {
   const re = real.slice();
