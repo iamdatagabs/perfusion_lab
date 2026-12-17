@@ -78,3 +78,22 @@ Para cada segmento, a estimativa bilateral é normalizada pela frequência de am
 A PSD responde a uma pergunta diferente do espectro de amplitude: descreve como a potência/variância do sinal se distribui em frequência. A potência integrada em frequência pode ser comparada à variância do sinal, respeitadas as convenções de normalização e os efeitos de segmentação/janelamento.
 
 **Limitações:** a configuração fixa de segmento e sobreposição é didática, não otimizada para dados fisiológicos específicos. O estimador supõe segmentos suficientemente comparáveis; mudanças rápidas, não estacionariedade, artefatos e tendências podem alterar a interpretação. O gráfico limita a visualização a 0–10 Hz, embora a estimativa seja calculada até a frequência de Nyquist. A implementação ainda requer validação independente abrangente antes de uso em pesquisa com sinais reais.
+
+
+## Análise cruzada entre fluxo e pressão sintéticos
+
+A página inclui um segundo sinal artificial de pressão, derivado da curva de fluxo por uma transformação linear com acoplamento ajustável, atraso temporal configurável e perturbação determinística adicional. A pressão tem uma linha de base arbitrária de 80 mmHg; a escala e a linha de base são parâmetros gráficos didáticos, não calibração de transdutor nem modelo hemodinâmico validado.
+
+A estimativa cruzada usa os mesmos segmentos de 256 amostras, sobreposição de 128 amostras e janela Hann. Em cada segmento são calculados os autoespectros de Q e P e o espectro cruzado complexo, que são promediados antes do cálculo da coerência:
+
+\[
+C_{QP}(f)=\frac{|S_{QP}(f)|^2}{S_{QQ}(f)S_{PP}(f)}
+\]
+
+A fase cruzada é calculada como \(\arg(S_{QP}(f))\), adotando explicitamente \(S_{QP}=X_Q\,\overline{X_P}\). Com essa convenção, o atraso sintético de P em relação a Q aparece como fase positiva para uma componente senoidal. A coerência é limitada numericamente ao intervalo [0, 1] para evitar pequenas ultrapassagens decorrentes de arredondamento.
+
+**Interpretação:** coerência elevada indica associação linear consistente entre os sinais em determinada frequência dentro do estimador e do conjunto sintético. Não demonstra causalidade, acoplamento fisiológico real ou relação de pressão-fluxo em pacientes. O número de segmentos é pequeno e a configuração serve para validar o processamento, não para inferência fisiológica.
+
+### Testes adicionais
+
+Os testes numéricos verificam coerência aproximadamente unitária e fase nula para sinais idênticos, além da recuperação da fase esperada para um atraso conhecido entre duas senoides. Esses testes complementam as verificações da FFT e da integração da PSD de Welch. Ainda são necessários testes independentes com bibliotecas de referência e dados experimentais autorizados antes de qualquer estudo fisiológico.
