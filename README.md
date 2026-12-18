@@ -202,9 +202,13 @@ python scripts/benchmark_grid.py --profile GENERAL --jobs 100 --parallelism 4 --
 - Local Compose credentials are development-only and must be replaced for shared or deployed environments.
 - The educational model is not clinically validated and must never guide patient care.
 
+## Research relevance and limitations
+
+PerfusionLab is a computational-physiology prototype, not a bioinformatics pipeline and not a rare-disease study. Its potential contribution to biomedical research is methodological: representing physiological mechanisms, analyzing time-series signals, exploring parameter sensitivity, and building reproducible simulation software. Any application to a rare condition would require a disease-specific mechanistic hypothesis, traceable clinical or experimental data, parameter calibration, and independent validation.
+
 ## Author
 
-**Gabriel Passos de Jesus** — geographer, computer scientist and university lecturer, with a master's degree in Computer Science and Engineering from UEPG and ongoing professional master's studies in Medicine at UEM. Works across software engineering, data science, geotechnologies and digital health, with interests in computational methods for healthcare and technical expertise.
+**Gabriel Passos de Jesus** — software engineer and computational researcher, with a bachelor's degree in Geography and a master's degree in Computer Science and Engineering from UEPG. Works across software engineering, data science, computational physiology and digital health, with an interest in reproducible computational methods for biomedical research.
 
 GitHub: [@iamdatagabs](https://github.com/iamdatagabs)
 
